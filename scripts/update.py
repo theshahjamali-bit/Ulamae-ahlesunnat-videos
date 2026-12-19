@@ -65,8 +65,10 @@ def api(path, **p):
             return json.load(r)
     except urllib.error.HTTPError as e:
         body = e.read().decode("utf-8", "ignore")[:300]
-        if e.code in (403, 429):
+        if "quotaExceeded" in body or "dailyLimitExceeded" in body or "rateLimitExceeded" in body:
             raise Quota(body)
+        if e.code in (400, 401, 403):   # wrong key, API not enabled, key restricted: stop and say why
+            sys.exit("YOUTUBE API ERROR %s (%s): %s" % (e.code, path, body))
         print("API error", e.code, path, body)
         return {}
 
